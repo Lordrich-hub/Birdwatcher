@@ -35,7 +35,6 @@ migrate_working_dir/
 /coverage/
 .packages
 .metadata
-lib/generated_plugin_registrant.dart
 
 # Android specific
 android/local.properties

@@ -7,6 +7,7 @@ plugins {
 
 android {
     namespace = "com.example.bird_watcher_app"
+    // Use Flutter's configured compile SDK version
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 

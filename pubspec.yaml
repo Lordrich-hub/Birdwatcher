@@ -12,6 +12,9 @@ dependencies:
   cupertino_icons: ^1.0.2
   http: ^1.1.0
   intl: ^0.18.1
+  provider: ^6.1.2
+  image_picker: ^1.0.7
+  shared_preferences: ^2.2.2
 
 dev_dependencies:
   flutter_test:
@@ -20,7 +23,16 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  
-  # Add your bird images here
+
+  # Asset directories registered for the app.
+  # Primary bird images (currently all flamingo placeholder)
   assets:
-    - assets/images/
+    - assets/birds/
+    # New birds image folder (using flamingo1.jpg)
+    - assets/images/birds/
+    # Background / habitat scene images (legacy structure retained)
+    - assets/images/backgrounds/
+    # UI and status icons (weather, location, settings, etc.)
+    - assets/images/icons/
+    # Generic placeholders (loading, missing image)
+    - assets/images/placeholders/

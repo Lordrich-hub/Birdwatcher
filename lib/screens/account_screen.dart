@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
-import '../models/user.dart';
+import 'package:provider/provider.dart';
+import '../providers/user_profile_provider.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: cs.background,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F5F5),
-        elevation: 0,
+        elevation: 1,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
@@ -48,9 +49,21 @@ class AccountScreen extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _buildAccountItem('Name', sampleUser.name, () {}),
+                    Consumer<UserProfileProvider>(
+                      builder: (context, profile, _) => _buildAccountItem(
+                          'Name',
+                          profile.displayName,
+                          () => _editField(context, profile, 'Name',
+                              profile.displayName, profile.setDisplayName)),
+                    ),
                     _buildDivider(),
-                    _buildAccountItem('Email', sampleUser.email, () {}),
+                    Consumer<UserProfileProvider>(
+                      builder: (context, profile, _) => _buildAccountItem(
+                          'Email',
+                          profile.email,
+                          () => _editField(context, profile, 'Email',
+                              profile.email, profile.setEmail)),
+                    ),
                     _buildDivider(),
                     _buildAccountItem('Phone', '+1 234 567 8900', () {}),
                   ],
@@ -153,5 +166,28 @@ class AccountScreen extends StatelessWidget {
       endIndent: 16,
       color: Colors.grey[300],
     );
+  }
+
+  Future<void> _editField(BuildContext context, UserProfileProvider profile,
+      String label, String initial, Future<void> Function(String) saver) async {
+    final controller = TextEditingController(text: initial);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Edit $label'),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              child: const Text('Save')),
+        ],
+      ),
+    );
+    if (result != null && result.isNotEmpty) {
+      await saver(result);
+    }
   }
 }

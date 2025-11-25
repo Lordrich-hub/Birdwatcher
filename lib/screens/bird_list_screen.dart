@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/bird.dart';
-import '../services/firebase_service.dart';
+// import '../services/firebase_service.dart'; // Uncomment when using real Firebase data
 import 'bird_detail_screen.dart';
 
 class BirdListScreen extends StatefulWidget {
@@ -12,47 +12,47 @@ class BirdListScreen extends StatefulWidget {
 
 class _BirdListScreenState extends State<BirdListScreen> {
   late Future<List<Bird>> _birdsFuture;
+  // For now use a single flamingo image for all birds.
+  static const String _flamingoPath = 'assets/images/birds/flamingo1.jpg';
 
   @override
   void initState() {
     super.initState();
-    // Fetch birds from Firebase when screen loads
-    // You can specify a trip ID or fetch all sightings
-    _birdsFuture =
-        FirebaseService.fetchSightingsFromTrip('5DpfAkHJdnCV10EIlel6');
-    // Alternative: fetch all sightings from all trips
-    // _birdsFuture = FirebaseService.fetchAllSightings();
+    // Show sample birds directly instead of fetching from Firebase
+    _birdsFuture = Future.value(sampleBirds);
+    // Original Firebase fetch (uncomment when you have real data):
+    // _birdsFuture = FirebaseService.fetchSightingsFromTrip('5DpfAkHJdnCV10EIlel6');
   }
 
   void _refreshBirds() {
     setState(() {
-      _birdsFuture =
-          FirebaseService.fetchSightingsFromTrip('5DpfAkHJdnCV10EIlel6');
+      // Refresh sample birds
+      _birdsFuture = Future.value(sampleBirds);
+      // Original Firebase fetch:
+      // _birdsFuture = FirebaseService.fetchSightingsFromTrip('5DpfAkHJdnCV10EIlel6');
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFF2C2C2C),
+      backgroundColor: cs.surface,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF2C2C2C),
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Bird Watcher',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: cs.onPrimaryContainer,
+              ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: Icon(Icons.refresh, color: cs.onPrimaryContainer),
             onPressed: _refreshBirds,
           ),
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: Colors.white),
+            icon: Icon(Icons.settings_outlined, color: cs.onPrimaryContainer),
             onPressed: () {
               Navigator.pushNamed(context, '/settings');
             },
@@ -63,46 +63,47 @@ class _BirdListScreenState extends State<BirdListScreen> {
         future: _birdsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
+            return Center(
               child: CircularProgressIndicator(
-                color: Colors.white,
+                color: cs.primary,
               ),
             );
           }
 
           if (snapshot.hasError) {
             return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    color: Colors.red,
-                    size: 60,
+              child: Card(
+                elevation: 4,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.error_outline, color: cs.error, size: 56),
+                      const SizedBox(height: 12),
+                      Text('Error loading birds',
+                          style: TextStyle(
+                              color: cs.onSurface,
+                              fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: 240,
+                        child: Text(
+                          snapshot.error.toString(),
+                          style: TextStyle(
+                              color: cs.onSurfaceVariant, fontSize: 12),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: _refreshBirds,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Retry'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Error loading birds',
-                    style: TextStyle(
-                      color: Colors.grey[400],
-                      fontSize: 18,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    snapshot.error.toString(),
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _refreshBirds,
-                    child: const Text('Retry'),
-                  ),
-                ],
+                ),
               ),
             );
           }
@@ -114,27 +115,16 @@ class _BirdListScreenState extends State<BirdListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.search_off,
-                    color: Colors.grey,
-                    size: 60,
-                  ),
+                  Icon(Icons.search_off, color: cs.primary, size: 60),
                   const SizedBox(height: 16),
-                  Text(
-                    'No bird sightings found',
-                    style: TextStyle(
-                      color: Colors.grey[400],
-                      fontSize: 18,
-                    ),
-                  ),
+                  Text('No bird sightings found',
+                      style: TextStyle(
+                          color: cs.onSurface,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
-                  Text(
-                    'Pull down to refresh',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 14,
-                    ),
-                  ),
+                  Text('Pull down to refresh',
+                      style: TextStyle(color: cs.onSurface.withOpacity(.6))),
                 ],
               ),
             );
@@ -190,6 +180,7 @@ class _BirdListScreenState extends State<BirdListScreen> {
   }
 
   Widget _buildBirdCard(BuildContext context, Bird bird) {
+    final cs = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -201,11 +192,11 @@ class _BirdListScreenState extends State<BirdListScreen> {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF3C3C3C),
+          color: cs.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
+              color: cs.shadow.withOpacity(0.08),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -214,24 +205,30 @@ class _BirdListScreenState extends State<BirdListScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Bird Image
+            // Bird Image (dynamic slug-based asset; falls back to gradient if missing)
             Expanded(
               flex: 3,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(16)),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: _getBirdColors(bird.name),
-                  ),
-                ),
-                child: Center(
-                  child: Icon(
-                    _getBirdIcon(bird.name),
-                    size: 60,
-                    color: Colors.white.withOpacity(0.9),
+              child: ClipRRect(
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(16)),
+                child: Image.asset(
+                  _flamingoPath,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, _, __) => Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: _getBirdColors(bird.name),
+                      ),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        _getBirdIcon(bird.name),
+                        size: 60,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -251,7 +248,7 @@ class _BirdListScreenState extends State<BirdListScreen> {
                         Text(
                           bird.name,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: Colors.black87,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -262,7 +259,7 @@ class _BirdListScreenState extends State<BirdListScreen> {
                         Text(
                           bird.scientificName,
                           style: TextStyle(
-                            color: Colors.grey[400],
+                            color: Colors.grey[600],
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
                           ),
@@ -283,7 +280,7 @@ class _BirdListScreenState extends State<BirdListScreen> {
                           child: Text(
                             bird.location,
                             style: TextStyle(
-                              color: Colors.grey[500],
+                              color: Colors.grey[600],
                               fontSize: 11,
                             ),
                             maxLines: 1,
@@ -328,7 +325,8 @@ class _BirdListScreenState extends State<BirdListScreen> {
       case 'blue jay':
         return Icons.pets;
       case 'eagle':
-        return Icons.flight;
+        // Use a generic animal icon instead of airplane
+        return Icons.pets;
       case 'hummingbird':
         return Icons.flutter_dash;
       case 'peacock':

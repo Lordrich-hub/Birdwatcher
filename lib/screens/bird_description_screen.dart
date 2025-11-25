@@ -3,28 +3,27 @@ import '../models/bird.dart';
 
 class BirdDescriptionScreen extends StatelessWidget {
   final Bird bird;
+  static const String _flamingoPath = 'assets/images/birds/flamingo1.jpg';
 
   const BirdDescriptionScreen({Key? key, required this.bird}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFF2C2C2C),
+      backgroundColor: cs.background,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: cs.primaryContainer,
+        elevation: 1,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: cs.onPrimaryContainer),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Description',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+        title: Text('Description',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: cs.onPrimaryContainer,
+                  fontWeight: FontWeight.w600,
+                )),
       ),
       body: SingleChildScrollView(
         child: Padding(
@@ -34,54 +33,59 @@ class BirdDescriptionScreen extends StatelessWidget {
             children: [
               // Bird Header Card
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F5),
+                  color: cs.surface,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
-                    // Bird Icon
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: _getBirdColors(bird.name),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset(
+                        _flamingoPath,
+                        width: 60,
+                        height: 60,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, _, __) => Container(
+                          width: 60,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: _getBirdColors(bird.name),
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            _getBirdIcon(bird.name),
+                            color: Colors.white.withOpacity(0.9),
+                            size: 35,
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        _getBirdIcon(bird.name),
-                        color: Colors.white.withOpacity(0.9),
-                        size: 35,
                       ),
                     ),
                     const SizedBox(width: 16),
-                    // Bird Name
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            bird.name,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
+                          Text(bird.name,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: cs.onSurface)),
                           const SizedBox(height: 4),
-                          Text(
-                            bird.scientificName,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey[600],
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
+                          Text(bird.scientificName,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: cs.onSurfaceVariant,
+                                fontStyle: FontStyle.italic,
+                              )),
                         ],
                       ),
                     ),
@@ -93,11 +97,11 @@ class BirdDescriptionScreen extends StatelessWidget {
               // Description Title
               Text(
                 'About ${bird.name}',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: cs.onSurface,
+                    ),
               ),
               const SizedBox(height: 16),
 
@@ -105,14 +109,14 @@ class BirdDescriptionScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F5),
+                  color: cs.surface,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   bird.description,
                   style: TextStyle(
                     fontSize: 16,
-                    color: Colors.grey[800],
+                    color: cs.onSurface,
                     height: 1.8,
                     letterSpacing: 0.3,
                   ),
@@ -125,7 +129,7 @@ class BirdDescriptionScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F5),
+                  color: cs.surface,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -162,29 +166,31 @@ class BirdDescriptionScreen extends StatelessWidget {
   }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: Colors.grey[700]),
-        const SizedBox(width: 12),
-        Text(
-          '$label:',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey[700],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Colors.black87,
+    return Builder(
+      builder: (context) {
+        final cs = Theme.of(context).colorScheme;
+        return Row(
+          children: [
+            Icon(icon, size: 20, color: Colors.grey[700]),
+            const SizedBox(width: 12),
+            Text(
+              '$label:',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: cs.onSurfaceVariant,
+              ),
             ),
-          ),
-        ),
-      ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                value,
+                style: TextStyle(fontSize: 14, color: cs.onSurface),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -214,7 +220,7 @@ class BirdDescriptionScreen extends StatelessWidget {
       case 'blue jay':
         return Icons.pets;
       case 'eagle':
-        return Icons.flight;
+        return Icons.pets;
       case 'hummingbird':
         return Icons.flutter_dash;
       case 'peacock':
