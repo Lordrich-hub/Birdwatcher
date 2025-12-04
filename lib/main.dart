@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'screens/bird_list_screen.dart';
 import 'screens/settings_screen.dart';
@@ -9,8 +10,13 @@ import 'screens/help_screen.dart';
 import 'screens/about_screen.dart';
 import 'providers/user_profile_provider.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {
+    // If Firebase config isn't present (e.g., no google-services), continue gracefully.
+  }
   final profile = UserProfileProvider();
   profile.load();
   runApp(ChangeNotifierProvider(

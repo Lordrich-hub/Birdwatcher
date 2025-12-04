@@ -114,8 +114,17 @@ class Bird {
       speciesList = [scientificName];
     }
 
-    // Extract images
+    // Extract images - support both 'images' array and 'imageUrl' single field
     List<String> images = getArrayValue(fields['images']);
+
+    // If no images array, try imageUrl field
+    if (images.isEmpty) {
+      String imageUrl = getStringValue(fields['imageUrl']);
+      if (imageUrl.isNotEmpty) {
+        images = [imageUrl];
+      }
+    }
+
     String mainImage = images.isNotEmpty ? images[0] : birdName.toLowerCase();
     List<String> galleryImages = images.isNotEmpty
         ? images

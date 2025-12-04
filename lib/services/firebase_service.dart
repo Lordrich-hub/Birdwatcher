@@ -1,6 +1,82 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../models/bird.dart';
+
+class FirebaseRealtimeService {
+  FirebaseRealtimeService._();
+  static final FirebaseRealtimeService instance = FirebaseRealtimeService._();
+
+  bool _initialized = false;
+  bool get isInitialized => _initialized;
+
+  Future<void> initialize() async {
+    if (_initialized) return;
+    try {
+      await Firebase.initializeApp();
+      _initialized = true;
+    } catch (_) {
+      _initialized = false;
+    }
+  }
+
+  // Stream all sightings from all trips
+  Stream<List<Bird>> streamAllSightings() {
+    if (!_initialized) {
+      return Stream.value(const []);
+    }
+
+    final db = FirebaseFirestore.instance;
+
+    // Get all trips and listen to their sightings
+    return db.collection('trips').snapshots().asyncMap((tripsSnapshot) async {
+      List<Bird> allBirds = [];
+
+      // For each trip, get its sightings
+      for (var tripDoc in tripsSnapshot.docs) {
+        final sightingsSnapshot =
+            await tripDoc.reference.collection('sightings').get();
+
+        // Convert each sighting to Bird model
+        for (var sightingDoc in sightingsSnapshot.docs) {
+          try {
+            final data = sightingDoc.data();
+            allBirds.add(Bird(
+              name: data['commonName'] ?? data['species'] ?? 'Unknown Bird',
+              scientificName: data['scientificName'] ?? '',
+              description: data['comments'] ?? data['notes'] ?? '',
+              mainImage: data['imageUrl'] ?? '',
+              galleryImages: [data['imageUrl'] ?? ''],
+              date: data['updatedAt'] != null
+                  ? (data['updatedAt'] as Timestamp)
+                      .toDate()
+                      .toString()
+                      .split(' ')[0]
+                  : 'Unknown',
+              time: data['updatedAt'] != null
+                  ? (data['updatedAt'] as Timestamp)
+                      .toDate()
+                      .toString()
+                      .split(' ')[1]
+                      .substring(0, 5)
+                  : '00:00',
+              location: data['location'] ?? 'Unknown',
+              species: [data['species'] ?? ''],
+              quantity: data['quantity'] ?? 1,
+              weather: data['weather'] ?? 'Unknown',
+            ));
+          } catch (e) {
+            print('Error parsing sighting: $e');
+          }
+        }
+      }
+
+      return allBirds;
+    });
+  }
+}
 
 class FirebaseService {
   static const String baseUrl = 'https://firestore.googleapis.com/v1';

@@ -13,7 +13,7 @@ class BirdDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: cs.background,
+      backgroundColor: cs.surface,
       appBar: AppBar(
         backgroundColor: cs.primaryContainer,
         elevation: 1,
@@ -63,26 +63,31 @@ class BirdDetailScreen extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            _flamingoPath,
-            fit: BoxFit.cover,
-            errorBuilder: (context, _, __) => Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: _getBirdColors(bird.name),
+          // Network image from Firebase with asset fallback
+          bird.mainImage.startsWith('http')
+              ? Image.network(
+                  bird.mainImage,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) return child;
+                    return Center(
+                      child: CircularProgressIndicator(
+                        value: loadingProgress.expectedTotalBytes != null
+                            ? loadingProgress.cumulativeBytesLoaded /
+                                loadingProgress.expectedTotalBytes!
+                            : null,
+                      ),
+                    );
+                  },
+                  errorBuilder: (context, _, __) => Image.asset(
+                    _flamingoPath,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              : Image.asset(
+                  _flamingoPath,
+                  fit: BoxFit.cover,
                 ),
-              ),
-              child: Center(
-                child: Icon(
-                  _getBirdIcon(bird.name),
-                  size: 110,
-                  color: cs.onPrimaryContainer.withOpacity(0.9),
-                ),
-              ),
-            ),
-          ),
           Positioned(
             bottom: 16,
             left: 16,
@@ -209,7 +214,7 @@ class BirdDetailScreen extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: cs.surfaceVariant.withOpacity(0.4),
+                color: cs.surfaceContainerHighest.withOpacity(0.4),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: cs.outlineVariant),
               ),

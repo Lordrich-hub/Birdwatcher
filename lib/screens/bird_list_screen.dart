@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../models/sighting.dart';
 import '../models/bird.dart';
-// import '../services/firebase_service.dart'; // Uncomment when using real Firebase data
+import '../services/firestore_rest_sightings_service.dart';
+import '../services/bird_info_service.dart';
 import 'bird_detail_screen.dart';
 
 class BirdListScreen extends StatefulWidget {
@@ -11,26 +14,25 @@ class BirdListScreen extends StatefulWidget {
 }
 
 class _BirdListScreenState extends State<BirdListScreen> {
-  late Future<List<Bird>> _birdsFuture;
-  // For now use a single flamingo image for all birds.
+  Future<List<Sighting>>? _sightingsFuture;
   static const String _flamingoPath = 'assets/images/birds/flamingo1.jpg';
+  final FirestoreRestSightingsService _rest =
+      FirestoreRestSightingsService(projectId: 'bird-watcher-5477f');
 
   @override
   void initState() {
     super.initState();
-    // Show sample birds directly instead of fetching from Firebase
-    _birdsFuture = Future.value(sampleBirds);
-    // Original Firebase fetch (uncomment when you have real data):
-    // _birdsFuture = FirebaseService.fetchSightingsFromTrip('5DpfAkHJdnCV10EIlel6');
+    _loadSightings();
   }
 
-  void _refreshBirds() {
+  void _loadSightings() {
     setState(() {
-      // Refresh sample birds
-      _birdsFuture = Future.value(sampleBirds);
-      // Original Firebase fetch:
-      // _birdsFuture = FirebaseService.fetchSightingsFromTrip('5DpfAkHJdnCV10EIlel6');
+      _sightingsFuture = _rest.fetchAllSightingsAcrossTrips();
     });
+  }
+
+  void _refresh() {
+    _loadSightings();
   }
 
   @override
@@ -49,101 +51,98 @@ class _BirdListScreenState extends State<BirdListScreen> {
         actions: [
           IconButton(
             icon: Icon(Icons.refresh, color: cs.onPrimaryContainer),
-            onPressed: _refreshBirds,
+            onPressed: _refresh,
           ),
           IconButton(
             icon: Icon(Icons.settings_outlined, color: cs.onPrimaryContainer),
-            onPressed: () {
-              Navigator.pushNamed(context, '/settings');
-            },
+            onPressed: () => Navigator.pushNamed(context, '/settings'),
           ),
         ],
       ),
-      body: FutureBuilder<List<Bird>>(
-        future: _birdsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(
-              child: CircularProgressIndicator(
-                color: cs.primary,
-              ),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Card(
-                elevation: 4,
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.error_outline, color: cs.error, size: 56),
-                      const SizedBox(height: 12),
-                      Text('Error loading birds',
-                          style: TextStyle(
-                              color: cs.onSurface,
-                              fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: 240,
-                        child: Text(
-                          snapshot.error.toString(),
-                          style: TextStyle(
-                              color: cs.onSurfaceVariant, fontSize: 12),
-                          textAlign: TextAlign.center,
+      body: _sightingsFuture == null
+          ? Center(child: CircularProgressIndicator(color: cs.primary))
+          : FutureBuilder<List<Sighting>>(
+              future: _sightingsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Center(
+                      child: CircularProgressIndicator(color: cs.primary));
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Card(
+                      elevation: 4,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.error_outline,
+                                color: cs.error, size: 56),
+                            const SizedBox(height: 12),
+                            Text('Error loading sightings',
+                                style: TextStyle(
+                                    color: cs.onSurface,
+                                    fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: 260,
+                              child: Text(
+                                '${snapshot.error}',
+                                style: TextStyle(
+                                    color: cs.onSurfaceVariant, fontSize: 12),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            FilledButton.icon(
+                              onPressed: _refresh,
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Retry'),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: _refreshBirds,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }
+                    ),
+                  );
+                }
 
-          final birds = snapshot.data ?? [];
+                final sightings = snapshot.data ?? const [];
+                if (sightings.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.search_off, color: cs.primary, size: 60),
+                        const SizedBox(height: 16),
+                        Text('No sightings found',
+                            style: TextStyle(
+                                color: cs.onSurface,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 8),
+                        Text('Pull down to refresh',
+                            style:
+                                TextStyle(color: cs.onSurface.withOpacity(.6))),
+                      ],
+                    ),
+                  );
+                }
 
-          if (birds.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.search_off, color: cs.primary, size: 60),
-                  const SizedBox(height: 16),
-                  Text('No bird sightings found',
-                      style: TextStyle(
-                          color: cs.onSurface,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  Text('Pull down to refresh',
-                      style: TextStyle(color: cs.onSurface.withOpacity(.6))),
-                ],
-              ),
-            );
-          }
-
-          return _buildBirdList(birds);
-        },
-      ),
+                return _buildSightingsGrid(sightings);
+              },
+            ),
     );
   }
 
-  Widget _buildBirdList(List<Bird> birds) {
+  Widget _buildSightingsGrid(List<Sighting> sightings) {
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'My Bird Sightings',
+            'My Sightings',
             style: TextStyle(
               color: Colors.white,
               fontSize: 20,
@@ -152,11 +151,8 @@ class _BirdListScreenState extends State<BirdListScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '${birds.length} birds spotted',
-            style: TextStyle(
-              color: Colors.grey[400],
-              fontSize: 14,
-            ),
+            '${sightings.length} sightings',
+            style: TextStyle(color: Colors.grey[400], fontSize: 14),
           ),
           const SizedBox(height: 20),
           Expanded(
@@ -167,10 +163,10 @@ class _BirdListScreenState extends State<BirdListScreen> {
                 mainAxisSpacing: 16,
                 childAspectRatio: 0.75,
               ),
-              itemCount: birds.length,
+              itemCount: sightings.length,
               itemBuilder: (context, index) {
-                final bird = birds[index];
-                return _buildBirdCard(context, bird);
+                final s = sightings[index];
+                return _buildSightingCard(context, s);
               },
             ),
           ),
@@ -179,10 +175,55 @@ class _BirdListScreenState extends State<BirdListScreen> {
     );
   }
 
-  Widget _buildBirdCard(BuildContext context, Bird bird) {
+  Widget _buildSightingCard(BuildContext context, Sighting s) {
     final cs = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: () {
+        // Get comprehensive bird info automatically
+        final birdInfo = BirdInfoService.instance.getBirdInfo(s.species);
+
+        // Build rich description from bird database
+        final description = '''${birdInfo.description}
+
+📍 Habitat: ${birdInfo.habitat}
+
+🍽️ Diet: ${birdInfo.diet}
+
+📏 Size: ${birdInfo.size}
+
+🦅 Wingspan: ${birdInfo.wingspan}
+
+🌍 Conservation Status: ${birdInfo.conservationStatus}
+
+🎭 Behavior: ${birdInfo.behavior}
+
+🥚 Breeding: ${birdInfo.breeding}
+
+🔊 Call/Sound: ${birdInfo.callSound}
+
+✨ Interesting Facts:
+${birdInfo.interestingFacts.map((f) => '• $f').join('\n')}
+
+📌 Sighting Location: ${s.location ?? 'Unknown'}
+🗓️ Sighting Date: ${s.timestamp?.toString().split(' ')[0] ?? 'Unknown'}''';
+
+        // Convert Sighting to enriched Bird for detail screen
+        final bird = Bird(
+          name: s.species,
+          scientificName: birdInfo.scientificName,
+          location: s.location ?? 'Unknown',
+          date: s.timestamp?.toString().split(' ')[0] ??
+              DateFormat('yyyy-MM-dd').format(DateTime.now()),
+          time: s.timestamp != null
+              ? DateFormat('HH:mm').format(s.timestamp!)
+              : '00:00',
+          mainImage: s.imageUrl ?? '',
+          galleryImages: [],
+          description: description,
+          species: [s.species],
+          quantity: 1,
+          weather: 'Unknown',
+        );
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -205,35 +246,37 @@ class _BirdListScreenState extends State<BirdListScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Bird Image (dynamic slug-based asset; falls back to gradient if missing)
             Expanded(
               flex: 3,
               child: ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Image.asset(
-                  _flamingoPath,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, _, __) => Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: _getBirdColors(bird.name),
+                child: (s.imageUrl != null && s.imageUrl!.startsWith('http'))
+                    ? Image.network(
+                        s.imageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            Image.asset(_flamingoPath, fit: BoxFit.cover),
+                      )
+                    : Image.asset(
+                        _flamingoPath,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: _getBirdColors(s.species),
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(_getBirdIcon(s.species),
+                                size: 60, color: Colors.white),
+                          ),
+                        ),
                       ),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        _getBirdIcon(bird.name),
-                        size: 60,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
               ),
             ),
-            // Bird Info
             Expanded(
               flex: 2,
               child: Padding(
@@ -246,23 +289,11 @@ class _BirdListScreenState extends State<BirdListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          bird.name,
+                          s.species,
                           style: const TextStyle(
-                            color: Colors.black87,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          bird.scientificName,
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                            fontSize: 12,
-                            fontStyle: FontStyle.italic,
-                          ),
+                              color: Colors.black87,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -270,19 +301,14 @@ class _BirdListScreenState extends State<BirdListScreen> {
                     ),
                     Row(
                       children: [
-                        Icon(
-                          Icons.location_on,
-                          size: 14,
-                          color: Colors.grey[500],
-                        ),
+                        Icon(Icons.location_on,
+                            size: 14, color: Colors.grey[500]),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            bird.location,
+                            s.location ?? 'Unknown location',
                             style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 11,
-                            ),
+                                color: Colors.grey[600], fontSize: 11),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -325,7 +351,6 @@ class _BirdListScreenState extends State<BirdListScreen> {
       case 'blue jay':
         return Icons.pets;
       case 'eagle':
-        // Use a generic animal icon instead of airplane
         return Icons.pets;
       case 'hummingbird':
         return Icons.flutter_dash;
